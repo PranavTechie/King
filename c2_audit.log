@@ -1,0 +1,21 @@
+2026-12-23 16:06:14 | INFO | TLS enabled
+2026-12-23 16:06:14 | INFO | Listening on 0.0.0.0:4443
+2026-12-23 16:07:34 | INFO | shutting down
+2026-12-23 16:08:06 | INFO | TLS enabled
+2026-12-23 16:08:06 | INFO | Listening on 0.0.0.0:4443
+2026-12-23 16:08:12 | INFO | agent 25ca2bc7 online from 127.0.0.1:56479 (GODL-PRANAV)
+2026-12-23 16:08:22 | WARNING | agent 25ca2bc7 loop end: peer closed
+2026-12-23 16:08:24 | INFO | agent 25ca2bc7 online from 127.0.0.1:55915 (GODL-PRANAV)
+2026-12-23 16:08:34 | WARNING | agent 25ca2bc7 loop end: peer closed
+2026-12-23 16:08:36 | INFO | agent 25ca2bc7 online from 127.0.0.1:55917 (GODL-PRANAV)
+2026-12-23 16:08:46 | WARNING | agent 25ca2bc7 loop end: peer closed
+2026-12-23 16:08:48 | INFO | agent 25ca2bc7 online from 127.0.0.1:52045 (GODL-PRANAV)
+2026-12-23 16:08:58 | WARNING | agent 25ca2bc7 loop end: peer closed
+2026-12-23 16:09:00 | INFO | agent 25ca2bc7 online from 127.0.0.1:51613 (GODL-PRANAV)
+2026-12-23 16:09:07 | INFO | agent=25ca2bc7 ip=127.0.0.1 cmd='sysinfo ' exit=0 size=186 hash=f9fd604372b8dacd
+2026-12-23 16:09:16 | INFO | agent=25ca2bc7 ip=127.0.0.1 cmd='cmd whoami' exit=0 size=19 hash=7c28a28f0c847abd
+2026-12-23 16:09:24 | INFO | agent=25ca2bc7 ip=127.0.0.1 cmd='screenshot' exit=0 size=13 hash=d89cde9213f62ae6
+2026-12-23 16:09:24 | INFO | saved download downloads\25ca2bc7_screenshot.png (288410 bytes)
+2026-12-23 16:09:34 | WARNING | agent 25ca2bc7 loop end: peer closed
+2026-12-23 16:09:36 | INFO | agent 25ca2bc7 online from 127.0.0.1:49881 (GODL-PRANAV)
+2026-12-23 16:09:40 | INFO | shutting down
