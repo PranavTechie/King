@@ -2,5 +2,8 @@
   "host": "0.0.0.0",
   "port": 4443,
   "secret": "pranav",
-  "tls": true
+  "tls": true,
+  "lab_test_mode": true,
+  "persistence_enabled": false,
+  "watchdog_enabled": false
 }
