@@ -31,10 +31,13 @@ python server.py
 - Web dashboard at http://127.0.0.1:8080
 - CLI still available in the same terminal
 
-## Dashboard
-Cyberpunk operator UI: agent list, quick actions (sysinfo/pslist/recon/screenshot), command bar (cmd/ps), live terminal.
+## Dashboard tabs
+- **Terminal** — Sysinfo, Process List, Recon, Screenshot, Kill Process (PID prompt), Persist (Startup), CMD/PowerShell bar
+- **File Transfer** — Download from target (remote path), Upload to target (file picker + remote path)
+- **Screenshots** — inline viewer of captured images
+- **System Info** — selected agent cards
 
 ## Modules
-cmd, ps, sysinfo, pslist, kill, recon, screenshot, persist (opt-in).
+cmd, ps, sysinfo, pslist, kill, recon, screenshot, upload, download, persist (opt-in Startup .bat).
 
 No credential theft, keylogging, injection, or AV bypass.
