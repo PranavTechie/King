@@ -280,8 +280,8 @@ async def main():
         print("TLS enabled")
     else:
         print("TLS disabled")
-    server = await asyncio.start_server(handle_agent, "0.0.0.0", 4443, ssl=ctx)
-    print("listening 4443")
+    server = await asyncio.start_server(handle_agent, "0.0.0.0", 4444, ssl=ctx)
+    print("listening 4444")
     threading.Thread(target=start_web, kwargs={"port": 8080}, daemon=True).start()
     asyncio.create_task(cli())
     async with server:
