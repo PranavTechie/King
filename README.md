@@ -32,10 +32,8 @@ python server.py
 - CLI still available in the same terminal
 
 ## Dashboard tabs
-- **Terminal** — Sysinfo, Process List, Recon, Screenshot, Kill Process (PID prompt), Persist (Startup), CMD/PowerShell bar
-- **File Transfer** — Download from target (remote path), Upload to target (file picker + remote path)
-- **Screenshots** — inline viewer of captured images
-- **System Info** — selected agent cards
+- **Terminal** — Sysinfo, Process List, Recon, Screenshot, Kill Process, Persist, CMD/PowerShell bar, live output
+- **File Transfer** — Upload (file picker + remote path + presets), Download (remote path + presets), File History table with download buttons for saved files
 
 ## Modules
 cmd, ps, sysinfo, pslist, kill, recon, screenshot, upload, download, persist (opt-in Startup .bat).
