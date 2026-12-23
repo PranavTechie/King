@@ -1,5 +1,6 @@
 #include "network.h"
 #include <cstring>
+#include <cstdint>
 
 bool Network::connect(const std::string& host, int port) {
     WSADATA wsa{};
