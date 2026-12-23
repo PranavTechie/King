@@ -1,6 +1,6 @@
 {
   "host": "127.0.0.1",
-  "port": 4443,
+  "port": 4444,
   "secret": "pranav",
   "features": {
     "file_transfer": true,
