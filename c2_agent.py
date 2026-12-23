@@ -31,25 +31,55 @@ except ImportError:
 
 CONFIG_PATH = Path(os.environ.get("C2_CONFIG", "config.json"))
 
+def resolve_config_path(explicit: Optional[str] = None) -> Path:
+    """Locate config.json: explicit path, next to executable (frozen or script), then CWD."""
+    if explicit and explicit != "config.json":
+        p = Path(explicit)
+        if p.is_file():
+            return p
+    # PyInstaller frozen: sys.executable is the .exe
+    candidates = []
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        candidates.append(exe_dir / "config.json")
+        # also check bundled data dir
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            candidates.append(Path(meipass) / "config.json")
+    else:
+        script_dir = Path(__file__).resolve().parent
+        candidates.append(script_dir / "config.json")
+    candidates.append(Path.cwd() / "config.json")
+    candidates.append(Path("config.json"))
+    for c in candidates:
+        if c.is_file():
+            return c
+    # fallback to first candidate so load_config can use defaults
+    return candidates[0] if candidates else Path("config.json")
+
 def load_config(path: Path) -> dict:
     defaults = {
         "host": "127.0.0.1",
         "port": 4443,
         "secret": "lab-secret-change-me-immediately",
-        "tls": {"enabled": True, "verify_agent": False},
+        "tls": {"enabled": True, "verify_agent": False, "cert_file": None},
+        "timeouts": {"command_seconds": 120, "heartbeat_seconds": 30, "auth_seconds": 15},
         "features": {"file_transfer": True, "screenshot": True, "persist": False, "agent_local_log": False},
         "reconnect": {"initial_delay": 2, "max_delay": 60, "multiplier": 1.8},
         "chunk_size": 65536,
     }
     cfg = json.loads(json.dumps(defaults))
     if path.is_file():
-        with open(path, "r", encoding="utf-8") as f:
-            user = json.load(f)
-        for k, v in user.items():
-            if isinstance(v, dict) and isinstance(cfg.get(k), dict):
-                cfg[k].update(v)
-            else:
-                cfg[k] = v
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                user = json.load(f)
+            for k, v in user.items():
+                if isinstance(v, dict) and isinstance(cfg.get(k), dict):
+                    cfg[k].update(v)
+                else:
+                    cfg[k] = v
+        except Exception:
+            pass
     return cfg
 
 HEADER_LEN = 4
@@ -283,19 +313,30 @@ class Agent:
         })
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--host")
-    ap.add_argument("--port", type=int)
-    ap.add_argument("--token")
-    ap.add_argument("--config", default=str(CONFIG_PATH))
+    ap = argparse.ArgumentParser(description="Authorized lab C2 agent. Loads config.json automatically when no args given.")
+    ap.add_argument("--host", help="Override host from config")
+    ap.add_argument("--port", type=int, help="Override port from config")
+    ap.add_argument("--token", help="Override secret/token from config")
+    ap.add_argument("--config", help="Explicit path to config.json")
     args = ap.parse_args()
-    cfg = load_config(Path(args.config))
+
+    # Prefer EXE-adjacent or CWD config when no explicit --config
+    cfg_path = resolve_config_path(args.config)
+    cfg = load_config(cfg_path)
+
     if args.host:
         cfg["host"] = args.host
     if args.port:
         cfg["port"] = args.port
     if args.token:
         cfg["secret"] = args.token
+
+    # Ensure required keys present
+    if "host" not in cfg or "port" not in cfg or "secret" not in cfg:
+        print("config missing required keys (host/port/secret)", file=sys.stderr)
+        sys.exit(1)
+
+    print(f"[+] using config: {cfg_path} (host={cfg['host']}:{cfg['port']})")
     agent = Agent(cfg)
     try:
         agent.run()
