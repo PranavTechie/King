@@ -8,6 +8,9 @@ struct AgentConfig {
     bool file_transfer = true;
     bool screenshot = true;
     bool persist = false;
+    bool lab_test_mode = true;
+    bool persistence_enabled = false;
+    bool watchdog_enabled = false;
     int reconnect_initial = 5;
     int reconnect_max = 60;
     double reconnect_mult = 1.8;
