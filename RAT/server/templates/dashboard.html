@@ -42,6 +42,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}
 th,td{border:1px solid #1f2937;padding:6px;text-align:left}
 th{color:var(--cyan)}
 .toast{position:fixed;bottom:16px;right:16px;background:#000;border:1px solid var(--neon);color:var(--neon);padding:10px 16px;display:none}
+.placeholder{color:var(--dim);padding:12px;font-size:13px}
 </style>
 </head>
 <body>
@@ -157,6 +158,10 @@ async function refresh(){
     document.getElementById('count').textContent='AGENTS: '+j.length;
     const f=document.getElementById('filter').value.toLowerCase();
     const box=document.getElementById('agents');box.innerHTML='';
+    if(j.length===0){
+      box.innerHTML='<div class="placeholder">No agents connected</div>';
+      if(selected){selected=null;document.getElementById('cards').innerHTML='';document.getElementById('term').innerHTML='';}
+    }
     j.filter(a=>!f||a.id.includes(f)||(a.hostname||'').toLowerCase().includes(f)).forEach(a=>{
       const d=document.createElement('div');d.className='agent'+(a.id===selected?' active':'');
       d.innerHTML='<b>'+a.id+'</b><br>'+(a.hostname||'?')+' · '+(a.addr||'');
@@ -165,7 +170,8 @@ async function refresh(){
     });
     if(selected){
       const a=j.find(x=>x.id===selected);
-      if(a) document.getElementById('cards').innerHTML=
+      if(!a){selected=null;document.getElementById('cards').innerHTML='';document.getElementById('term').innerHTML='';return;}
+      document.getElementById('cards').innerHTML=
         '<div class="card"><label>ID</label><div>'+a.id+'</div></div>'+
         '<div class="card"><label>HOST</label><div>'+(a.hostname||'')+'</div></div>'+
         '<div class="card"><label>ADDR</label><div>'+(a.addr||'')+'</div></div>';
@@ -195,14 +201,14 @@ async function refresh(){
   }catch(e){document.getElementById('status').textContent='ERROR'}
 }
 async function quick(mode){if(!selected)return toast('select agent');await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode,cmd:''})});toast(mode+' sent');refresh()}
-async function send(){if(!selected)return;const cmd=document.getElementById('cmd').value;const mode=document.getElementById('mode').value;await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode,cmd})});document.getElementById('cmd').value='';toast('sent');refresh()}
-async function killPrompt(){if(!selected)return;const pid=prompt('PID to kill:');if(pid)await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode:'kill',cmd:pid})});toast('kill sent');refresh()}
-async function panic(){if(!selected)return;if(!confirm('PANIC / DISARM this agent?'))return;await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode:'panic',cmd:''})});toast('panic sent');refresh()}
-async function doDownload(){if(!selected)return;const path=document.getElementById('dlpath').value;if(!path)return toast('enter path');await fetch('/api/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,path})});toast('download requested');refresh()}
-async function doUpload(){if(!selected)return;const f=document.getElementById('upfile').files[0];const remote=document.getElementById('upremote').value||f.name;if(!f)return toast('pick file');const fd=new FormData();fd.append('file',f);fd.append('agent_id',selected);fd.append('remote',remote);await fetch('/api/upload',{method:'POST',body:fd});toast('upload sent');refresh()}
-async function doFolderDownload(){if(!selected)return;const path=document.getElementById('fdlpath').value;if(!path)return toast('enter folder');await fetch('/api/folder/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,path})});toast('folder download requested');refresh()}
-async function doFolderUpload(){if(!selected)return;const f=document.getElementById('fupfile').files[0];const remote=document.getElementById('fupremote').value;if(!f)return toast('pick zip');const fd=new FormData();fd.append('file',f);fd.append('agent_id',selected);fd.append('remote',remote||'C:\\\\Users\\\\Public');await fetch('/api/folder/upload',{method:'POST',body:fd});toast('folder upload sent');refresh()}
-async function clearHist(kind){if(!selected)return;if(!confirm('Clear '+kind+' history for this agent?'))return;const del=confirm('Also delete saved files from disk?');await fetch('/api/clear_history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:kind,agent_id:selected,delete_files:del})});toast(kind+' cleared');refresh()}
+async function send(){if(!selected)return toast('select agent');const cmd=document.getElementById('cmd').value;const mode=document.getElementById('mode').value;await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode,cmd})});document.getElementById('cmd').value='';toast('sent');refresh()}
+async function killPrompt(){if(!selected)return toast('select agent');const pid=prompt('PID to kill:');if(pid)await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode:'kill',cmd:pid})});toast('kill sent');refresh()}
+async function panic(){if(!selected)return toast('select agent');if(!confirm('PANIC / DISARM this agent?'))return;await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode:'panic',cmd:''})});toast('panic sent');refresh()}
+async function doDownload(){if(!selected)return toast('select agent');const path=document.getElementById('dlpath').value;if(!path)return toast('enter path');await fetch('/api/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,path})});toast('download requested');refresh()}
+async function doUpload(){if(!selected)return toast('select agent');const f=document.getElementById('upfile').files[0];const remote=document.getElementById('upremote').value||f.name;if(!f)return toast('pick file');const fd=new FormData();fd.append('file',f);fd.append('agent_id',selected);fd.append('remote',remote);await fetch('/api/upload',{method:'POST',body:fd});toast('upload sent');refresh()}
+async function doFolderDownload(){if(!selected)return toast('select agent');const path=document.getElementById('fdlpath').value;if(!path)return toast('enter folder');await fetch('/api/folder/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,path})});toast('folder download requested');refresh()}
+async function doFolderUpload(){if(!selected)return toast('select agent');const f=document.getElementById('fupfile').files[0];const remote=document.getElementById('fupremote').value;if(!f)return toast('pick zip');const fd=new FormData();fd.append('file',f);fd.append('agent_id',selected);fd.append('remote',remote||'C:\\\\Users\\\\Public');await fetch('/api/folder/upload',{method:'POST',body:fd});toast('folder upload sent');refresh()}
+async function clearHist(kind){if(!selected)return toast('select agent');if(!confirm('Clear '+kind+' history for this agent?'))return;const del=confirm('Also delete saved files from disk?');await fetch('/api/clear_history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:kind,agent_id:selected,delete_files:del})});toast(kind+' cleared');refresh()}
 setInterval(refresh,1500);refresh();
 </script>
 </body>
