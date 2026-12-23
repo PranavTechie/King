@@ -1,0 +1,15 @@
+{
+  "host": "127.0.0.1",
+  "port": 4443,
+  "secret": "lab-secret-change-me-immediately",
+  "features": {
+    "file_transfer": true,
+    "screenshot": true,
+    "persist": false
+  },
+  "reconnect": {
+    "initial_delay": 5,
+    "max_delay": 60,
+    "multiplier": 1.8
+  }
+}
