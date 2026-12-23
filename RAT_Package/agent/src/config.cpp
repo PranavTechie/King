@@ -45,5 +45,11 @@ bool load_config(const std::string& path, AgentConfig& cfg) {
     }
     if (s.find("\"persist\": true") != std::string::npos || s.find("\"persist\":true") != std::string::npos)
         cfg.persist = true;
+    if (s.find("\"lab_test_mode\": false") != std::string::npos || s.find("\"lab_test_mode\":false") != std::string::npos)
+        cfg.lab_test_mode = false;
+    if (s.find("\"persistence_enabled\": true") != std::string::npos || s.find("\"persistence_enabled\":true") != std::string::npos)
+        cfg.persistence_enabled = true;
+    if (s.find("\"watchdog_enabled\": true") != std::string::npos || s.find("\"watchdog_enabled\":true") != std::string::npos)
+        cfg.watchdog_enabled = true;
     return true;
 }
