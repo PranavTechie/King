@@ -11,7 +11,7 @@
   "features": {
     "file_transfer": true,
     "screenshot": true,
-    "persist": false,
+    "persist": true,
     "agent_local_log": false
   },
   "timeouts": {
