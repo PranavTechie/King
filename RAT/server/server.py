@@ -11,6 +11,7 @@ import time
 import uuid
 from collections import defaultdict
 from pathlib import Path
+import history_store
 
 logging.basicConfig(filename="c2_audit.log", level=logging.INFO, format="%(asctime)s %(message)s")
 log = logging.getLogger("c2")
@@ -26,6 +27,7 @@ DL_DIR = Path("downloads")
 WC_DIR = DL_DIR / "webcam"
 DL_DIR.mkdir(exist_ok=True)
 WC_DIR.mkdir(exist_ok=True)
+history_store.init()
 
 async def handle_agent(reader, writer):
     addr = writer.get_extra_info("peername")
@@ -62,24 +64,17 @@ async def handle_agent(reader, writer):
                     kind = frame.get("output", "")
                     is_folder = kind == "folder_download" or (name.endswith(".zip") and "folder" in name.lower())
                     is_webcam = kind in ("webcam_photo", "webcam_video")
-                    entry = {
-                        "dir": "DOWN", "name": name, "remote": frame.get("filename", name),
-                        "status": "ok", "ts": time.strftime("%H:%M:%S"), "size": len(raw)
-                    }
                     if is_webcam:
                         wc_path = WC_DIR / name
                         wc_path.write_bytes(raw)
                         downloads[name] = str(wc_path)
-                        webcam_history[aid].append({
-                            "ts": time.strftime("%H:%M:%S"), "type": "PHOTO" if kind == "webcam_photo" else "VIDEO",
-                            "name": name, "size": len(raw), "url": f"/api/webcam_file/{name}"
-                        })
+                        history_store.add_webcam(aid, "PHOTO" if kind == "webcam_photo" else "VIDEO", name, len(raw), str(wc_path))
                         out = f"webcam saved: {name} ({len(raw)} bytes)"
                     elif is_folder:
-                        folder_history[aid].append(entry)
+                        history_store.add_folder(aid, "DOWN", name, frame.get("filename", name), "ok", len(raw), str(path))
                         out = f"folder download ok: {name} ({len(raw)} bytes)"
                     else:
-                        file_history[aid].append(entry)
+                        history_store.add_file(aid, "DOWN", name, frame.get("filename", name), "ok", len(raw), str(path))
                         out = f"download ok: {name} ({len(raw)} bytes)"
                 if aid:
                     outputs[aid].append({"ts": time.strftime("%H:%M:%S"), "cmd": "result", "out": out})
@@ -146,7 +141,7 @@ async def cli():
         else:
             print("no agent selected")
 
-def start_web(port=8080):
+def start_web(port=9000):
     try:
         from flask import Flask, jsonify, request, render_template, send_file
     except ImportError:
@@ -171,21 +166,40 @@ def start_web(port=8080):
 
     @app.route("/api/files/<aid>")
     def api_files_agent(aid):
-        return jsonify(file_history.get(aid, []))
+        return jsonify(history_store.list_files(aid))
 
     @app.route("/api/folders/<aid>")
     def api_folders_agent(aid):
-        return jsonify(folder_history.get(aid, []))
+        return jsonify(history_store.list_folders(aid))
 
     @app.route("/api/webcam/<aid>")
     def api_webcam_agent(aid):
-        return jsonify(webcam_history.get(aid, []))
+        return jsonify(history_store.list_webcam(aid))
+
+    @app.route("/api/clear_history", methods=["POST"])
+    def api_clear():
+        data = request.get_json(force=True)
+        kind = data.get("type")
+        aid = data.get("agent_id")
+        delete_files = data.get("delete_files", False)
+        if kind not in ("files", "folders", "webcam"):
+            return jsonify({"ok": False}), 400
+        if delete_files and aid:
+            rows = {"files": history_store.list_files, "folders": history_store.list_folders, "webcam": history_store.list_webcam}[kind](aid)
+            for r in rows:
+                p = r.get("saved_path")
+                if p and Path(p).is_file():
+                    Path(p).unlink(missing_ok=True)
+        n = history_store.clear(kind, aid)
+        return jsonify({"ok": True, "deleted": n})
 
     @app.route("/api/webcam_file/<name>")
     def api_webcam_file(name):
         p = downloads.get(name)
         if not p or not Path(p).is_file():
-            return "not found", 404
+            p = str(WC_DIR / name)
+            if not Path(p).is_file():
+                return "not found", 404
         return send_file(p)
 
     @app.route("/api/folder/download", methods=["POST"])
@@ -212,10 +226,7 @@ def start_web(port=8080):
             asyncio.run_coroutine_threadsafe(
                 dispatch(aid, "folder_upload", remote, {"chunk_b64": b64, "filename": remote, "done": True}), loop
             )
-        folder_history[aid].append({
-            "dir": "UP", "name": f.filename, "remote": remote,
-            "status": "sent", "ts": time.strftime("%H:%M:%S"), "size": len(data)
-        })
+        history_store.add_folder(aid, "UP", f.filename, remote, "sent", len(data), "")
         return jsonify({"ok": True})
 
     @app.route("/api/command", methods=["POST"])
@@ -243,10 +254,7 @@ def start_web(port=8080):
             asyncio.run_coroutine_threadsafe(
                 dispatch(aid, "upload", remote, {"chunk_b64": b64, "filename": remote, "done": True}), loop
             )
-        file_history[aid].append({
-            "dir": "UP", "name": f.filename, "remote": remote,
-            "status": "sent", "ts": time.strftime("%H:%M:%S"), "size": len(data)
-        })
+        history_store.add_file(aid, "UP", f.filename, remote, "sent", len(data), "")
         return jsonify({"ok": True, "size": len(data)})
 
     @app.route("/api/download", methods=["POST"])
@@ -264,7 +272,9 @@ def start_web(port=8080):
     def api_dl(name):
         p = downloads.get(name)
         if not p or not Path(p).is_file():
-            return "not found", 404
+            p = str(DL_DIR / name)
+            if not Path(p).is_file():
+                return "not found", 404
         return send_file(p, as_attachment=True)
 
     print(f"dashboard http://0.0.0.0:{port}")
