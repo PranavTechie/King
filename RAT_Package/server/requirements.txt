@@ -1,3 +1,1 @@
-# Lab server dependencies
-# asyncio is stdlib; ssl is stdlib
-# No external packages required for basic operation
+flask>=2.0
