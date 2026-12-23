@@ -62,6 +62,7 @@ th{color:var(--cyan)}
       <button class="on" onclick="tab('term')">Terminal</button>
       <button onclick="tab('files')">File Transfer</button>
       <button onclick="tab('folders')">Folder Transfer</button>
+      <button onclick="tab('webcam')">Webcam</button>
     </div>
     <div id="panel-term" class="panel on">
       <div class="actions">
@@ -72,6 +73,8 @@ th{color:var(--cyan)}
         <button onclick="killPrompt()">Kill Process</button>
         <button onclick="quick('persist')">Persist</button>
         <button onclick="quick('unpersist')">Unpersist</button>
+        <button onclick="quick('webcam_photo')">Webcam Photo</button>
+        <button onclick="quick('webcam_video')">Webcam Video (5s)</button>
         <button onclick="panic()">PANIC / DISARM</button>
       </div>
       <div class="cmdbar">
@@ -127,6 +130,10 @@ th{color:var(--cyan)}
       <h3 style="color:var(--cyan);margin-top:16px">Folder History</h3>
       <table id="fhist"><thead><tr><th>Dir</th><th>Name</th><th>Remote</th><th>Status</th><th>Time</th><th>Size</th><th>Action</th></tr></thead><tbody></tbody></table>
     </div>
+    <div id="panel-webcam" class="panel">
+      <h3 style="color:var(--cyan)">Webcam History</h3>
+      <div id="wc"></div>
+    </div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -173,6 +180,15 @@ async function refresh(){
         '<tr><td>'+f.dir+'</td><td>'+f.name+'</td><td>'+f.remote+'</td><td>'+f.status+'</td><td>'+f.ts+'</td><td>'+f.size+'</td><td>'+
         (f.dir==='DOWN'?'<a href="/api/downloads/'+f.name+'" style="color:var(--neon)">⬇ ZIP</a>':'')+'</td></tr>'
       ).join('');
+      const wcr=await fetch('/api/webcam/'+selected);const wcs=await wcr.json();
+      document.getElementById('wc').innerHTML=wcs.map(w=>{
+        let media = w.type==='PHOTO'
+          ? '<img src="/api/webcam_file/'+w.name+'" style="max-width:240px;border:1px solid var(--neon)">'
+          : '<video src="/api/webcam_file/'+w.name+'" controls style="max-width:240px"></video>';
+        return '<div style="margin:8px 0;border-bottom:1px solid #1f2937;padding-bottom:6px">'+
+          '<div>['+w.ts+'] '+w.type+' · '+w.size+'b <a href="/api/webcam_file/'+w.name+'" style="color:var(--neon)">⬇</a></div>'+
+          media+'</div>';
+      }).join('');
     }
   }catch(e){document.getElementById('status').textContent='ERROR'}
 }
