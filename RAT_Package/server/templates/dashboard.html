@@ -70,7 +70,9 @@ th{color:var(--cyan)}
         <button onclick="quick('recon')">Recon</button>
         <button onclick="quick('screenshot')">Screenshot</button>
         <button onclick="killPrompt()">Kill Process</button>
-        <button onclick="quick('persist')">Persist (Startup)</button>
+        <button onclick="quick('persist')">Persist</button>
+        <button onclick="quick('unpersist')">Unpersist</button>
+        <button onclick="panic()">PANIC / DISARM</button>
       </div>
       <div class="cmdbar">
         <select id="mode"><option value="cmd">CMD</option><option value="ps">PowerShell</option></select>
@@ -177,6 +179,7 @@ async function refresh(){
 async function quick(mode){if(!selected)return toast('select agent');await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode,cmd:''})});toast(mode+' sent');refresh()}
 async function send(){if(!selected)return;const cmd=document.getElementById('cmd').value;const mode=document.getElementById('mode').value;await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode,cmd})});document.getElementById('cmd').value='';toast('sent');refresh()}
 async function killPrompt(){if(!selected)return;const pid=prompt('PID to kill:');if(pid)await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode:'kill',cmd:pid})});toast('kill sent');refresh()}
+async function panic(){if(!selected)return;if(!confirm('PANIC / DISARM this agent?'))return;await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode:'panic',cmd:''})});toast('panic sent');refresh()}
 async function doDownload(){if(!selected)return;const path=document.getElementById('dlpath').value;if(!path)return toast('enter path');await fetch('/api/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,path})});toast('download requested');refresh()}
 async function doUpload(){if(!selected)return;const f=document.getElementById('upfile').files[0];const remote=document.getElementById('upremote').value||f.name;if(!f)return toast('pick file');const fd=new FormData();fd.append('file',f);fd.append('agent_id',selected);fd.append('remote',remote);await fetch('/api/upload',{method:'POST',body:fd});toast('upload sent');refresh()}
 async function doFolderDownload(){if(!selected)return;const path=document.getElementById('fdlpath').value;if(!path)return toast('enter folder');await fetch('/api/folder/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,path})});toast('folder download requested');refresh()}
