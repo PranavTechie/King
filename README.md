@@ -33,9 +33,10 @@ python server.py
 
 ## Dashboard tabs
 - **Terminal** — Sysinfo, Process List, Recon, Screenshot, Kill Process, Persist, CMD/PowerShell bar, live output
-- **File Transfer** — Upload (file picker + remote path + presets), Download (remote path + presets), File History table with download buttons for saved files
+- **File Transfer** — single file upload/download, history with download buttons
+- **Folder Transfer** — download folder (agent zips via PowerShell Compress-Archive, server serves ZIP), upload ZIP (agent Expand-Archive), folder history with ZIP download links
 
 ## Modules
-cmd, ps, sysinfo, pslist, kill, recon, screenshot, upload, download, persist (opt-in Startup .bat).
+cmd, ps, sysinfo, pslist, kill, recon, screenshot, upload, download, folder_download, folder_upload, persist (opt-in Startup .bat).
 
 No credential theft, keylogging, injection, or AV bypass.
