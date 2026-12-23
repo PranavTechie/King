@@ -73,8 +73,6 @@ th{color:var(--cyan)}
         <button onclick="killPrompt()">Kill Process</button>
         <button onclick="quick('persist')">Persist</button>
         <button onclick="quick('unpersist')">Unpersist</button>
-        <button onclick="quick('webcam_photo')">Webcam Photo</button>
-        <button onclick="quick('webcam_video')">Webcam Video (5s)</button>
         <button onclick="panic()">PANIC / DISARM</button>
       </div>
       <div class="cmdbar">
@@ -131,6 +129,10 @@ th{color:var(--cyan)}
       <table id="fhist"><thead><tr><th>Dir</th><th>Name</th><th>Remote</th><th>Status</th><th>Time</th><th>Size</th><th>Action</th></tr></thead><tbody></tbody></table>
     </div>
     <div id="panel-webcam" class="panel">
+      <div class="actions">
+        <button onclick="quick('webcam_photo')">Webcam Photo</button>
+        <button onclick="quick('webcam_video')">Webcam Video (5s)</button>
+      </div>
       <h3 style="color:var(--cyan)">Webcam History</h3>
       <div id="wc"></div>
     </div>
