@@ -28,6 +28,17 @@ WC_DIR = DL_DIR / "webcam"
 DL_DIR.mkdir(exist_ok=True)
 WC_DIR.mkdir(exist_ok=True)
 history_store.init()
+HEARTBEAT_TIMEOUT = 45
+
+def mark_disconnected(aid):
+    if not aid:
+        return
+    for entry in outputs.get(aid, []):
+        if entry.get("out") == "(pending)":
+            entry["out"] = "agent disconnected"
+    if aid in sessions:
+        del sessions[aid]
+        print(f"[-] agent {aid} disconnected")
 
 async def handle_agent(reader, writer):
     addr = writer.get_extra_info("peername")
@@ -77,7 +88,15 @@ async def handle_agent(reader, writer):
                         history_store.add_file(aid, "DOWN", name, frame.get("filename", name), "ok", len(raw), str(path))
                         out = f"download ok: {name} ({len(raw)} bytes)"
                 if aid:
-                    outputs[aid].append({"ts": time.strftime("%H:%M:%S"), "cmd": "result", "out": out})
+                    # replace last pending if present, else append
+                    replaced = False
+                    for entry in reversed(outputs[aid]):
+                        if entry.get("out") == "(pending)":
+                            entry["out"] = out
+                            replaced = True
+                            break
+                    if not replaced:
+                        outputs[aid].append({"ts": time.strftime("%H:%M:%S"), "cmd": "result", "out": out})
                     if len(outputs[aid]) > 200:
                         outputs[aid] = outputs[aid][-200:]
                 print(f"\n[{aid}] {out}\n")
@@ -85,9 +104,7 @@ async def handle_agent(reader, writer):
     except Exception as e:
         log.info(f"agent {aid} gone: {e}")
     finally:
-        if aid in sessions:
-            del sessions[aid]
-            print(f"[-] agent {aid} disconnected")
+        mark_disconnected(aid)
         try:
             writer.close()
             await writer.wait_closed()
@@ -111,6 +128,19 @@ async def dispatch(agent_id, mode, cmd="", extra=None):
     outputs[agent_id].append({"ts": time.strftime("%H:%M:%S"), "cmd": f"{mode} {cmd}", "out": "(pending)"})
     log.info(f"sent {mode} to {agent_id}")
     return True
+
+async def heartbeat_sweeper():
+    while True:
+        await asyncio.sleep(15)
+        now = time.time()
+        dead = [aid for aid, s in list(sessions.items()) if now - s.get("last", 0) > HEARTBEAT_TIMEOUT]
+        for aid in dead:
+            print(f"[-] agent {aid} timed out")
+            try:
+                sessions[aid]["writer"].close()
+            except Exception:
+                pass
+            mark_disconnected(aid)
 
 async def cli():
     current = None
@@ -293,6 +323,7 @@ async def main():
     server = await asyncio.start_server(handle_agent, "0.0.0.0", 4444, ssl=ctx)
     print("listening 4444")
     threading.Thread(target=start_web, kwargs={"port": 9000}, daemon=True).start()
+    asyncio.create_task(heartbeat_sweeper())
     asyncio.create_task(cli())
     async with server:
         await server.serve_forever()
