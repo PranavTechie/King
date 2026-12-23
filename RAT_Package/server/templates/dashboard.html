@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KING // C2 OPERATOR</title>
+<style>
+:root{--bg:#05070a;--panel:#0c1118;--neon:#00ff9f;--cyan:#00e5ff;--dim:#6b7280;--red:#ff3860}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:#e5e7eb;font-family:'Consolas','Courier New',monospace;height:100vh;overflow:hidden;background-image:linear-gradient(rgba(0,255,159,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,159,.03) 1px,transparent 1px);background-size:40px 40px}
+.top{height:48px;background:#000;border-bottom:1px solid var(--neon);display:flex;align-items:center;padding:0 16px;gap:24px}
+.top h1{color:var(--neon);font-size:18px;letter-spacing:2px}
+.stat{color:var(--cyan);font-size:13px}
+.layout{display:flex;height:calc(100vh - 48px)}
+.sidebar{width:280px;background:var(--panel);border-right:1px solid #1f2937;overflow-y:auto;padding:8px}
+.sidebar input{width:100%;background:#000;border:1px solid var(--neon);color:var(--neon);padding:6px;margin-bottom:8px}
+.agent{padding:8px;border:1px solid #1f2937;margin-bottom:6px;cursor:pointer;font-size:12px}
+.agent:hover,.agent.active{border-color:var(--neon);background:#001a0f}
+.main{flex:1;display:flex;flex-direction:column;padding:12px;gap:12px}
+.cards{display:flex;gap:12px;flex-wrap:wrap}
+.card{background:var(--panel);border:1px solid #1f2937;padding:10px 14px;min-width:140px}
+.card label{color:var(--dim);font-size:11px}
+.card div{color:var(--cyan);font-size:14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{background:#000;color:var(--neon);border:1px solid var(--neon);padding:8px 12px;cursor:pointer}
+.actions button:hover{background:var(--neon);color:#000}
+.cmdbar{display:flex;gap:8px}
+.cmdbar select,.cmdbar input{background:#000;border:1px solid var(--cyan);color:#fff;padding:8px}
+.cmdbar input{flex:1}
+.term{flex:1;background:#000;border:1px solid var(--neon);overflow-y:auto;padding:8px;font-size:13px;white-space:pre-wrap}
+.term .sent{color:var(--cyan)}
+.term .recv{color:var(--neon)}
+.preview{height:160px;background:#000;border:1px solid #1f2937;overflow:auto;padding:4px}
+.preview img{max-width:100%;max-height:150px}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>KING // C2 OPERATOR</h1>
+  <div class="stat" id="status">OFFLINE</div>
+  <div class="stat" id="count">AGENTS: 0</div>
+  <div class="stat" id="uptime">UPTIME: 0s</div>
+  <div class="stat" id="clock"></div>
+</div>
+<div class="layout">
+  <div class="sidebar">
+    <input id="filter" placeholder="filter agents...">
+    <div id="agents"></div>
+  </div>
+  <div class="main">
+    <div class="cards" id="cards"></div>
+    <div class="actions">
+      <button onclick="quick('sysinfo')">Sysinfo</button>
+      <button onclick="quick('pslist')">Pslist</button>
+      <button onclick="quick('recon')">Recon</button>
+      <button onclick="quick('screenshot')">Screenshot</button>
+    </div>
+    <div class="cmdbar">
+      <select id="mode"><option>cmd</option><option>ps</option></select>
+      <input id="cmd" placeholder="command..." onkeydown="if(event.key==='Enter')send()">
+      <button onclick="send()">SEND</button>
+    </div>
+    <div class="term" id="term"></div>
+    <div class="preview" id="preview"></div>
+  </div>
+</div>
+<script>
+let selected=null, start=Date.now();
+function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString();document.getElementById('uptime').textContent='UPTIME: '+Math.floor((Date.now()-start)/1000)+'s'}
+setInterval(tick,1000);tick();
+async function refresh(){
+  try{
+    const r=await fetch('/api/agents');const j=await r.json();
+    document.getElementById('status').textContent='ONLINE';
+    document.getElementById('count').textContent='AGENTS: '+j.length;
+    const f=document.getElementById('filter').value.toLowerCase();
+    const box=document.getElementById('agents');box.innerHTML='';
+    j.filter(a=>!f||a.id.includes(f)||(a.hostname||'').toLowerCase().includes(f)).forEach(a=>{
+      const d=document.createElement('div');d.className='agent'+(a.id===selected?' active':'');
+      d.innerHTML='<b>'+a.id+'</b><br>'+(a.hostname||'?')+' · '+(a.addr||'');
+      d.onclick=()=>{selected=a.id;refresh()};
+      box.appendChild(d);
+    });
+    if(selected){
+      const a=j.find(x=>x.id===selected);
+      if(a){
+        document.getElementById('cards').innerHTML=
+          '<div class="card"><label>ID</label><div>'+a.id+'</div></div>'+
+          '<div class="card"><label>HOST</label><div>'+(a.hostname||'')+'</div></div>'+
+          '<div class="card"><label>ADDR</label><div>'+(a.addr||'')+'</div></div>';
+      }
+      const o=await fetch('/api/output/'+selected);const hist=await o.json();
+      const term=document.getElementById('term');
+      term.innerHTML=hist.map(h=>'<div class="sent">['+h.ts+'] > '+h.cmd+'</div><div class="recv">'+h.out+'</div>').join('');
+      term.scrollTop=term.scrollHeight;
+    }
+  }catch(e){document.getElementById('status').textContent='ERROR'}
+}
+async function quick(mode){if(!selected)return;await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode,cmd:''})});refresh()}
+async function send(){if(!selected)return;const cmd=document.getElementById('cmd').value;const mode=document.getElementById('mode').value;await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode,cmd})});document.getElementById('cmd').value='';refresh()}
+setInterval(refresh,1500);refresh();
+</script>
+</body>
+</html>
