@@ -104,7 +104,7 @@ th{color:var(--cyan)}
         </div>
         <button class="btn" onclick="doDownload()">Download File</button>
       </div>
-      <h3 style="color:var(--cyan);margin-top:16px">File History</h3>
+      <h3 style="color:var(--cyan);margin-top:16px">File History <button class="btn" onclick="clearHist('files')">Clear History</button></h3>
       <table id="hist"><thead><tr><th>Dir</th><th>Name</th><th>Remote</th><th>Status</th><th>Time</th><th>Size</th><th>Action</th></tr></thead><tbody></tbody></table>
     </div>
     <div id="panel-folders" class="panel">
@@ -125,7 +125,7 @@ th{color:var(--cyan)}
         <input type="text" id="fupremote" placeholder="remote folder path">
         <button class="btn" onclick="doFolderUpload()">Upload ZIP</button>
       </div>
-      <h3 style="color:var(--cyan);margin-top:16px">Folder History</h3>
+      <h3 style="color:var(--cyan);margin-top:16px">Folder History <button class="btn" onclick="clearHist('folders')">Clear History</button></h3>
       <table id="fhist"><thead><tr><th>Dir</th><th>Name</th><th>Remote</th><th>Status</th><th>Time</th><th>Size</th><th>Action</th></tr></thead><tbody></tbody></table>
     </div>
     <div id="panel-webcam" class="panel">
@@ -133,7 +133,7 @@ th{color:var(--cyan)}
         <button onclick="quick('webcam_photo')">Webcam Photo</button>
         <button onclick="quick('webcam_video')">Webcam Video (5s)</button>
       </div>
-      <h3 style="color:var(--cyan)">Webcam History</h3>
+      <h3 style="color:var(--cyan)">Webcam History <button class="btn" onclick="clearHist('webcam')">Clear History</button></h3>
       <div id="wc"></div>
     </div>
   </div>
@@ -174,13 +174,13 @@ async function refresh(){
       document.getElementById('term').scrollTop=999999;
       const fh=await fetch('/api/files/'+selected);const files=await fh.json();
       document.querySelector('#hist tbody').innerHTML=files.map(f=>
-        '<tr><td>'+f.dir+'</td><td>'+f.name+'</td><td>'+f.remote+'</td><td>'+f.status+'</td><td>'+f.ts+'</td><td>'+f.size+'</td><td>'+
-        (f.dir==='DOWN'?'<a href="/api/downloads/'+f.name+'" style="color:var(--neon)">⬇</a>':'')+'</td></tr>'
+        '<tr><td>'+(f.direction||'')+'</td><td>'+f.name+'</td><td>'+(f.remote||'')+'</td><td>'+(f.status||'')+'</td><td>'+(f.ts||'')+'</td><td>'+(f.size||'')+'</td><td>'+
+        ((f.direction||'')==='DOWN'?'<a href="/api/downloads/'+f.name+'" style="color:var(--neon)">⬇</a>':'')+'</td></tr>'
       ).join('');
       const foh=await fetch('/api/folders/'+selected);const folds=await foh.json();
       document.querySelector('#fhist tbody').innerHTML=folds.map(f=>
-        '<tr><td>'+f.dir+'</td><td>'+f.name+'</td><td>'+f.remote+'</td><td>'+f.status+'</td><td>'+f.ts+'</td><td>'+f.size+'</td><td>'+
-        (f.dir==='DOWN'?'<a href="/api/downloads/'+f.name+'" style="color:var(--neon)">⬇ ZIP</a>':'')+'</td></tr>'
+        '<tr><td>'+(f.direction||'')+'</td><td>'+f.name+'</td><td>'+(f.remote||'')+'</td><td>'+(f.status||'')+'</td><td>'+(f.ts||'')+'</td><td>'+(f.size||'')+'</td><td>'+
+        ((f.direction||'')==='DOWN'?'<a href="/api/downloads/'+f.name+'" style="color:var(--neon)">⬇ ZIP</a>':'')+'</td></tr>'
       ).join('');
       const wcr=await fetch('/api/webcam/'+selected);const wcs=await wcr.json();
       document.getElementById('wc').innerHTML=wcs.map(w=>{
@@ -202,6 +202,7 @@ async function doDownload(){if(!selected)return;const path=document.getElementBy
 async function doUpload(){if(!selected)return;const f=document.getElementById('upfile').files[0];const remote=document.getElementById('upremote').value||f.name;if(!f)return toast('pick file');const fd=new FormData();fd.append('file',f);fd.append('agent_id',selected);fd.append('remote',remote);await fetch('/api/upload',{method:'POST',body:fd});toast('upload sent');refresh()}
 async function doFolderDownload(){if(!selected)return;const path=document.getElementById('fdlpath').value;if(!path)return toast('enter folder');await fetch('/api/folder/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,path})});toast('folder download requested');refresh()}
 async function doFolderUpload(){if(!selected)return;const f=document.getElementById('fupfile').files[0];const remote=document.getElementById('fupremote').value;if(!f)return toast('pick zip');const fd=new FormData();fd.append('file',f);fd.append('agent_id',selected);fd.append('remote',remote||'C:\\\\Users\\\\Public');await fetch('/api/folder/upload',{method:'POST',body:fd});toast('folder upload sent');refresh()}
+async function clearHist(kind){if(!selected)return;if(!confirm('Clear '+kind+' history for this agent?'))return;const del=confirm('Also delete saved files from disk?');await fetch('/api/clear_history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:kind,agent_id:selected,delete_files:del})});toast(kind+' cleared');refresh()}
 setInterval(refresh,1500);refresh();
 </script>
 </body>
