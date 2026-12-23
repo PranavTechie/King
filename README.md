@@ -32,9 +32,17 @@ python server.py
 - CLI still available in the same terminal
 
 ## Dashboard tabs
-- **Terminal** — Sysinfo, Process List, Recon, Screenshot, Kill Process, Persist, Unpersist, PANIC / DISARM, CMD/PowerShell bar, live output
+- **Terminal** — Sysinfo, Process List, Recon, Screenshot, Kill Process, Persist, Unpersist, Webcam Photo, Webcam Video (5s), PANIC / DISARM, CMD/PowerShell bar, live output
 - **File Transfer** — single file upload/download, history with download buttons
 - **Folder Transfer** — download folder (agent zips via PowerShell Compress-Archive, server serves ZIP), upload ZIP (agent Expand-Archive), folder history with ZIP download links
+- **Webcam** — history of photo/video captures with inline preview and download links
+
+## Webcam
+Requires FFmpeg in PATH on the target. Agent uses `ffmpeg -f dshow` to capture:
+- `webcam_photo` — one JPEG frame
+- `webcam_video` — hard-capped 5-second MP4 (no audio)
+
+Errors (no camera, ffmpeg missing, capture failed) are returned as text. Files are saved under `downloads/webcam/` and listed in the Webcam tab with inline `<img>` / `<video>` previews.
 
 ## Persistence & Watchdog (lab-visible, no stealth)
 Methods (all documented, no AV evasion):
@@ -72,6 +80,6 @@ Dashboard **PANIC / DISARM** button (or send mode `panic`):
 5. Kill any `NetworkDiagnosticTool.exe` processes.
 
 ## Modules
-cmd, ps, sysinfo, pslist, kill, recon, screenshot, upload, download, folder_download, folder_upload, persist, unpersist, panic.
+cmd, ps, sysinfo, pslist, kill, recon, screenshot, upload, download, folder_download, folder_upload, webcam_photo, webcam_video, persist, unpersist, panic.
 
-No credential theft, keylogging, injection, or AV bypass.
+No credential theft, keylogging, injection, continuous recording, or AV bypass.
