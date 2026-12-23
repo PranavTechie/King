@@ -2,6 +2,9 @@
   "host": "127.0.0.1",
   "port": 4443,
   "secret": "pranav",
+  "lab_test_mode": true,
+  "persistence_enabled": false,
+  "watchdog_enabled": false,
   "features": {
     "file_transfer": true,
     "screenshot": true,
