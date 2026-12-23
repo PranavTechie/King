@@ -1,5 +1,16 @@
 #!/usr/bin/env python3
-# Full advanced server source is in the project artifacts and will be
-# re-pushed. Temporary note: see README and config.json for the advanced lab C2.
-# If you see this message, pull the complete c2_server.py from the lab workspace.
-raise SystemExit('Incomplete GitHub copy — use the complete c2_server.py from your lab artifacts folder')
+"""
+STUB on GitHub — the complete advanced c2_server.py (TLS, multi-agent, framing)
+lives in your lab workspace artifacts and compiles clean.
+
+Copy from the project artifacts folder:
+  c2_server.py  (~22 KB, Advanced authorized Red Team lab C2 server)
+
+Then:
+  python gen_lab_cert.py
+  python c2_server.py --config config.json
+"""
+raise SystemExit(
+    "Use the complete c2_server.py from your lab artifacts workspace "
+    "(TLS multi-agent server). This GitHub stub is a size-limit placeholder."
+)
