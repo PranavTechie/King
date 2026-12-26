@@ -40,6 +40,16 @@ def mark_disconnected(aid):
         del sessions[aid]
         print(f"[-] agent {aid} disconnected")
 
+def preview_cmd(mode, cmd):
+    if mode == "ps_enc":
+        return "ps (multi-line script, Base64 encoded)"
+    if not cmd:
+        return mode
+    short = cmd.replace("\n", " ").replace("\r", " ")
+    if len(short) > 80:
+        short = short[:77] + "..."
+    return f"{mode} {short}"
+
 async def handle_agent(reader, writer):
     addr = writer.get_extra_info("peername")
     aid = None
@@ -88,7 +98,6 @@ async def handle_agent(reader, writer):
                         history_store.add_file(aid, "DOWN", name, frame.get("filename", name), "ok", len(raw), str(path))
                         out = f"download ok: {name} ({len(raw)} bytes)"
                 if aid:
-                    # replace last pending if present, else append
                     replaced = False
                     for entry in reversed(outputs[aid]):
                         if entry.get("out") == "(pending)":
@@ -125,7 +134,11 @@ async def dispatch(agent_id, mode, cmd="", extra=None):
     if extra:
         frame.update(extra)
     await send_frame(sessions[agent_id]["writer"], frame)
-    outputs[agent_id].append({"ts": time.strftime("%H:%M:%S"), "cmd": f"{mode} {cmd}", "out": "(pending)"})
+    outputs[agent_id].append({
+        "ts": time.strftime("%H:%M:%S"),
+        "cmd": preview_cmd(mode, cmd),
+        "out": "(pending)"
+    })
     log.info(f"sent {mode} to {agent_id}")
     return True
 
@@ -193,6 +206,14 @@ def start_web(port=9000):
     @app.route("/api/output/<aid>")
     def api_output(aid):
         return jsonify(outputs.get(aid, []))
+
+    @app.route("/api/clear_output", methods=["POST"])
+    def api_clear_output():
+        data = request.get_json(force=True)
+        aid = data.get("agent_id")
+        if aid:
+            outputs[aid] = []
+        return jsonify({"ok": True})
 
     @app.route("/api/files/<aid>")
     def api_files_agent(aid):
