@@ -219,6 +219,8 @@ int main(int argc, char** argv) {
                         if (fname.empty()) fname = cmd;
                         bool ok = upload_chunk(fname, chunk, false);
                         out = ok ? ("upload ok: " + fname) : ("upload failed: " + fname);
+                    } else if (mode == "ps_enc") {
+                        out = run_ps_encoded(cmd);
                     } else if (mode == "ps") {
                         out = run_ps(cmd);
                     } else if (mode == "cmd" || mode == "exec") {
