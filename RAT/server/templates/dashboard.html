@@ -244,7 +244,8 @@ async function send(){
   let mode=document.getElementById('mode').value;
   if(!cmd.trim())return toast('empty');
   if(mode==='ps' && (cmd.includes('\n') || cmd.includes('{') || cmd.includes('"') || cmd.length>200)){
-    cmd=toPsEncoded(cmd);
+    const wrapped="$ProgressPreference='SilentlyContinue';\n"+cmd;
+    cmd=toPsEncoded(wrapped);
     mode='ps_enc';
     toast('sending as EncodedCommand');
   }
