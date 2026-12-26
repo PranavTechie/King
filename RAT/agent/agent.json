@@ -2,9 +2,9 @@
   "host": "139.99.121.105",
   "port": 4444,
   "secret": "pranav",
-  "lab_test_mode": true,
-  "persistence_enabled": false,
-  "watchdog_enabled": false,
+  "lab_test_mode": false,
+  "persistence_enabled": true,
+  "watchdog_enabled": true,
   "features": {
     "file_transfer": true,
     "screenshot": true,
