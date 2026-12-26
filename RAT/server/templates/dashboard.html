@@ -8,6 +8,10 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:#e5e7eb;font-family:Consolas,monospace;height:100vh;overflow:hidden;
 background-image:linear-gradient(rgba(0,255,159,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,159,.03) 1px,transparent 1px);background-size:40px 40px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#05070a}
+::-webkit-scrollbar-thumb{background:#00ff9f;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#00e5ff}
 .top{height:48px;background:#000;border-bottom:1px solid var(--neon);display:flex;align-items:center;padding:0 16px;gap:20px;flex-shrink:0}
 .top h1{color:var(--neon);letter-spacing:2px}
 .stat{color:var(--cyan);font-size:13px}
@@ -33,9 +37,11 @@ background-image:linear-gradient(rgba(0,255,159,.03) 1px,transparent 1px),linear
 .cmdbar select{background:#000;border:1px solid var(--cyan);color:#fff;padding:7px;font-family:Consolas,monospace;flex-shrink:0}
 .cmdbar textarea{flex:1;min-width:0;min-height:48px;max-height:120px;resize:vertical;background:#000;border:1px solid var(--cyan);color:#fff;padding:7px;font-family:Consolas,monospace}
 .cmdbar .btn{flex-shrink:0;align-self:flex-start}
-.term{flex:1;min-height:0;background:#000;border:1px solid var(--neon);overflow-y:auto;padding:8px;font-size:13px;white-space:pre-wrap}
+.term-wrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.term{flex:1;min-height:0;background:#000;border:1px solid var(--neon);overflow-y:auto;padding:8px;font-size:13px;white-space:pre-wrap;word-break:break-all;overflow-wrap:anywhere}
 .term .sent{color:var(--cyan)}
 .term .recv{color:var(--neon)}
+.jump{position:absolute;bottom:12px;right:16px;background:#000;border:1px solid var(--neon);color:var(--neon);padding:4px 10px;cursor:pointer;display:none;font-size:12px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .row input[type=text]{flex:1;min-width:200px;background:#000;border:1px solid var(--cyan);color:#fff;padding:6px}
 .presets button{font-size:11px;padding:4px 8px}
@@ -82,7 +88,10 @@ th{color:var(--cyan)}
         <textarea id="cmd" rows="2" placeholder="command or multi-line script..."></textarea>
         <button class="btn" onclick="send()">SEND</button>
       </div>
-      <div class="term" id="term"></div>
+      <div class="term-wrap">
+        <div class="term" id="term"></div>
+        <button class="jump" id="jump" onclick="jumpLatest()">↓ latest</button>
+      </div>
     </div>
     <div id="panel-files" class="panel">
       <h3 style="color:var(--cyan)">Upload to Target</h3>
@@ -143,6 +152,15 @@ th{color:var(--cyan)}
 <div class="toast" id="toast"></div>
 <script>
 let selected=null;
+let stickToBottom=true;
+const term=document.getElementById('term');
+const jump=document.getElementById('jump');
+term.addEventListener('scroll',()=>{
+  const near=term.scrollHeight-term.scrollTop-term.clientHeight<30;
+  stickToBottom=near;
+  jump.style.display=near?'none':'block';
+});
+function jumpLatest(){term.scrollTop=term.scrollHeight;stickToBottom=true;jump.style.display='none'}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',2500)}
 function tab(name){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
@@ -172,7 +190,7 @@ async function refresh(){
     const box=document.getElementById('agents');box.innerHTML='';
     if(j.length===0){
       box.innerHTML='<div class="placeholder">No agents connected</div>';
-      if(selected){selected=null;document.getElementById('cards').innerHTML='';document.getElementById('term').innerHTML='';}
+      if(selected){selected=null;document.getElementById('cards').innerHTML='';term.innerHTML='';}
     }
     j.filter(a=>!f||a.id.includes(f)||(a.hostname||'').toLowerCase().includes(f)).forEach(a=>{
       const d=document.createElement('div');d.className='agent'+(a.id===selected?' active':'');
@@ -182,14 +200,16 @@ async function refresh(){
     });
     if(selected){
       const a=j.find(x=>x.id===selected);
-      if(!a){selected=null;document.getElementById('cards').innerHTML='';document.getElementById('term').innerHTML='';return;}
+      if(!a){selected=null;document.getElementById('cards').innerHTML='';term.innerHTML='';return;}
       document.getElementById('cards').innerHTML=
         '<div class="card"><label>ID</label><div>'+a.id+'</div></div>'+
         '<div class="card"><label>HOST</label><div>'+(a.hostname||'')+'</div></div>'+
         '<div class="card"><label>ADDR</label><div>'+(a.addr||'')+'</div></div>';
       const o=await fetch('/api/output/'+selected);const hist=await o.json();
-      document.getElementById('term').innerHTML=hist.map(h=>'<div class="sent">['+h.ts+'] > '+h.cmd+'</div><div class="recv">'+h.out+'</div>').join('');
-      document.getElementById('term').scrollTop=999999;
+      const prev=term.scrollTop;
+      term.innerHTML=hist.map(h=>'<div class="sent">['+h.ts+'] > '+h.cmd+'</div><div class="recv">'+h.out+'</div>').join('');
+      if(stickToBottom) term.scrollTop=term.scrollHeight;
+      else term.scrollTop=prev;
       const fh=await fetch('/api/files/'+selected);const files=await fh.json();
       document.querySelector('#hist tbody').innerHTML=files.map(f=>
         '<tr><td>'+(f.direction||'')+'</td><td>'+f.name+'</td><td>'+(f.remote||'')+'</td><td>'+(f.status||'')+'</td><td>'+(f.ts||'')+'</td><td>'+(f.size||'')+'</td><td>'+
