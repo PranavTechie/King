@@ -29,8 +29,9 @@ background-image:linear-gradient(rgba(0,255,159,.03) 1px,transparent 1px),linear
 .card{background:var(--panel);border:1px solid #1f2937;padding:8px 12px;min-width:120px}
 .card label{color:var(--dim);font-size:11px}
 .card div{color:var(--cyan)}
-.cmdbar{display:flex;gap:6px}
-.cmdbar select,.cmdbar input{background:#000;border:1px solid var(--cyan);color:#fff;padding:7px}
+.cmdbar{display:flex;gap:6px;align-items:flex-start}
+.cmdbar select,.cmdbar input,.cmdbar textarea{background:#000;border:1px solid var(--cyan);color:#fff;padding:7px;font-family:Consolas,monospace}
+.cmdbar textarea{flex:1;min-height:60px;resize:vertical}
 .cmdbar input{flex:1}
 .term{flex:1;background:#000;border:1px solid var(--neon);overflow-y:auto;padding:8px;font-size:13px;white-space:pre-wrap}
 .term .sent{color:var(--cyan)}
@@ -78,7 +79,7 @@ th{color:var(--cyan)}
       </div>
       <div class="cmdbar">
         <select id="mode"><option value="cmd">CMD</option><option value="ps">PowerShell</option></select>
-        <input id="cmd" placeholder="command..." onkeydown="if(event.key==='Enter')send()">
+        <textarea id="cmd" placeholder="command or multi-line script..."></textarea>
         <button class="btn" onclick="send()">SEND</button>
       </div>
       <div class="term" id="term"></div>
@@ -150,6 +151,17 @@ function tab(name){
   event.target.classList.add('on');
 }
 function setRemote(id,val){document.getElementById(id).value=val}
+function toPsEncoded(script){
+  const utf16=new Uint8Array(script.length*2);
+  for(let i=0;i<script.length;i++){
+    const c=script.charCodeAt(i);
+    utf16[i*2]=c&0xff;
+    utf16[i*2+1]=(c>>8)&0xff;
+  }
+  let bin='';
+  for(let i=0;i<utf16.length;i++) bin+=String.fromCharCode(utf16[i]);
+  return btoa(bin);
+}
 setInterval(()=>document.getElementById('clock').textContent=new Date().toLocaleTimeString(),1000);
 async function refresh(){
   try{
@@ -201,7 +213,21 @@ async function refresh(){
   }catch(e){document.getElementById('status').textContent='ERROR'}
 }
 async function quick(mode){if(!selected)return toast('select agent');await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode,cmd:''})});toast(mode+' sent');refresh()}
-async function send(){if(!selected)return toast('select agent');const cmd=document.getElementById('cmd').value;const mode=document.getElementById('mode').value;await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode,cmd})});document.getElementById('cmd').value='';toast('sent');refresh()}
+async function send(){
+  if(!selected)return toast('select agent');
+  let cmd=document.getElementById('cmd').value;
+  let mode=document.getElementById('mode').value;
+  if(!cmd.trim())return toast('empty');
+  if(mode==='ps' && (cmd.includes('\n') || cmd.includes('{') || cmd.includes('"') || cmd.length>200)){
+    cmd=toPsEncoded(cmd);
+    mode='ps_enc';
+    toast('sending as EncodedCommand');
+  }
+  await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode,cmd})});
+  document.getElementById('cmd').value='';
+  toast('sent');
+  refresh();
+}
 async function killPrompt(){if(!selected)return toast('select agent');const pid=prompt('PID to kill:');if(pid)await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode:'kill',cmd:pid})});toast('kill sent');refresh()}
 async function panic(){if(!selected)return toast('select agent');if(!confirm('PANIC / DISARM this agent?'))return;await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,mode:'panic',cmd:''})});toast('panic sent');refresh()}
 async function doDownload(){if(!selected)return toast('select agent');const path=document.getElementById('dlpath').value;if(!path)return toast('enter path');await fetch('/api/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent_id:selected,path})});toast('download requested');refresh()}
