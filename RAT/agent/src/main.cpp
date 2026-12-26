@@ -90,6 +90,11 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (is_disarmed()) return 0;
+    HANDLE main_mtx = CreateMutexA(nullptr, TRUE, "Global\\KingLabMain");
+    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        if (main_mtx) CloseHandle(main_mtx);
+        return 0;
+    }
     std::string agent_id = gen_id();
     Network net;
     int delay = cfg.reconnect_initial;
@@ -136,7 +141,11 @@ int main(int argc, char** argv) {
                             bool b = install_run_key(exe_path);
                             bool c = install_scheduled_task(exe_path);
                             if (cfg.watchdog_enabled) launch_watchdog(exe_path);
-                            out = std::string("persist ") + (a && b && c ? "ok" : "partial");
+                            out = std::string("startup=") + (a?"ok":"fail") +
+                                  " registry=" + (b?"ok":"fail") +
+                                  " task_logon=" + (c?"ok":"fail") +
+                                  " task_watch=" + (c?"ok":"fail") +
+                                  " watchdog=" + (cfg.watchdog_enabled?"started":"disabled");
                         }
                     } else if (mode == "unpersist") {
                         unpersist_all();
@@ -241,5 +250,6 @@ int main(int argc, char** argv) {
         std::this_thread::sleep_for(std::chrono::seconds(delay));
         delay = std::min(static_cast<int>(delay * cfg.reconnect_mult), cfg.reconnect_max);
     }
+    if (main_mtx) CloseHandle(main_mtx);
     return 0;
 }
